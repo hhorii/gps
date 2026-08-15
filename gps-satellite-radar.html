@@ -396,6 +396,9 @@ function getConstellation(name){
   if(n.includes('GPS') || n.includes('NAVSTAR')){
     return { key:'gps', label:'GPS', color:'#FFB627' };
   }
+  if(n.includes('WAAS') || n.includes('EGNOS') || n.includes('GAGAN') || n.includes('SDCM') || n.includes('ANIK') || n.includes('INMARSAT') || n.includes('ASTRA') || n.includes('SES')){
+    return { key:'sbas-other', label:'他の補強衛星', color:'#7B87B8' };
+  }
   return { key:'other', label:'不明', color:'#9AA5CC' };
 }
 
