@@ -239,7 +239,7 @@
     <p class="hint">
       うまく取得できない場合は、Safariで下のリンクを開き、それぞれページ全体をコピーして下の欄にまとめて貼り付けてください(3つとも貼り付けてOK)。<br>
       ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=tle" target="_blank" rel="noopener">GPS(アメリカ)</a>
-      ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=qzss&FORMAT=tle" target="_blank" rel="noopener">みちびき(日本)</a>
+      ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=sbas&FORMAT=tle" target="_blank" rel="noopener">みちびき(日本)ほか補強衛星</a>
       ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=galileo&FORMAT=tle" target="_blank" rel="noopener">ガリレオ(ヨーロッパ)</a>
     </p>
     <textarea id="tleInput" placeholder="ここにTLEデータを貼り付け(3行×衛星の数)&#10;例:&#10;GPS BIIR-2 (PRN 13)&#10;1 24876U 97035A   ...&#10;2 24876  55.4514 ..."></textarea>
@@ -342,7 +342,7 @@ document.getElementById('btnLoc').addEventListener('click', () => {
 // ---------- STEP2: TLE取得 ----------
 const CONSTELLATIONS = [
   { group: 'gps-ops', label: 'GPS(米)' },
-  { group: 'qzss',    label: 'みちびき(日)' },
+  { group: 'sbas',    label: 'みちびき(日)ほか' },
   { group: 'galileo', label: 'ガリレオ(欧)' }
 ];
 
