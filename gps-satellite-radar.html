@@ -557,23 +557,51 @@ function drawRadar(results){
   ctx.fillStyle = 'rgba(255,182,39,0.6)';
   ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI*2); ctx.fill();
 
-  // 衛星を配置(方位角=角度、仰角=中心からの距離)
-  results.forEach(r => {
-    if(r.el < -5) return;
-    const elClamped = Math.max(r.el, 0);
-    const radius = R * (1 - elClamped/90);
-    const azRad = (r.az - 90) * Math.PI/180; // 北を上にするための補正
-    const x = cx + radius * Math.cos(azRad);
-    const y = cy + radius * Math.sin(azRad);
+  // 衛星の画面座標を計算(方位角=角度、仰角=中心からの距離)
+  const points = results
+    .filter(r => r.el >= -5)
+    .map(r => {
+      const elClamped = Math.max(r.el, 0);
+      const radius = R * (1 - elClamped/90);
+      const azRad = (r.az - 90) * Math.PI/180;
+      return {
+        r,
+        x: cx + radius * Math.cos(azRad),
+        y: cy + radius * Math.sin(azRad)
+      };
+    });
 
+  // 重なり対策:近すぎる点同士を少しずつ押し離す(見える衛星のみ)
+  const visiblePoints = points.filter(p => p.r.el > 0);
+  const MIN_DIST = 13;
+  for(let iter=0; iter<8; iter++){
+    for(let i=0; i<visiblePoints.length; i++){
+      for(let j=i+1; j<visiblePoints.length; j++){
+        const dx = visiblePoints[j].x - visiblePoints[i].x;
+        const dy = visiblePoints[j].y - visiblePoints[i].y;
+        const dist = Math.sqrt(dx*dx + dy*dy) || 0.01;
+        if(dist < MIN_DIST){
+          const push = (MIN_DIST - dist) / 2;
+          const ux = dx/dist, uy = dy/dist;
+          visiblePoints[i].x -= ux*push; visiblePoints[i].y -= uy*push;
+          visiblePoints[j].x += ux*push; visiblePoints[j].y += uy*push;
+        }
+      }
+    }
+  }
+
+  // 高度が低い衛星から先に描き、高い衛星ほど上に重なるようにする
+  const drawOrder = [...points].sort((a,b) => a.r.el - b.r.el);
+  drawOrder.forEach(p => {
+    const r = p.r;
     const isVisible = r.el > 0;
     ctx.beginPath();
-    ctx.arc(x, y, isVisible ? 6 : 3.5, 0, Math.PI*2);
+    ctx.arc(p.x, p.y, isVisible ? 6 : 3.5, 0, Math.PI*2);
     ctx.fillStyle = !isVisible ? 'rgba(123,135,184,0.35)' : r.constellation.color;
     ctx.fill();
     if(isVisible){
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(8,11,30,0.9)';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
     }
   });
