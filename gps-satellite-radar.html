@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>衛星レーダー | GPSのしくみを見る</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/4.0.0/satellite.min.js"></script>
+<style>
+  @font-face {
+    font-family: 'SG';
+    src: local('Space Grotesk');
+  }
+  :root{
+    --bg-deep:#080B1E;
+    --bg-panel:#111A3D;
+    --bg-panel-2:#0D1430;
+    --line:#26305C;
+    --gold:#FFB627;
+    --gold-dim:#8A6A2A;
+    --teal:#4ECDC4;
+    --red:#FF6B6B;
+    --text:#EEF1FF;
+    --text-muted:#7B87B8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg-deep);color:var(--text);}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(78,205,196,0.08), transparent 40%),
+      radial-gradient(circle at 85% 92%, rgba(255,182,39,0.06), transparent 45%),
+      var(--bg-deep);
+    padding-bottom:48px;
+  }
+  .stars{position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.5;}
+
+  header{
+    position:relative; z-index:1;
+    padding:28px 20px 18px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.25em;
+    color:var(--teal);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:'Space Grotesk', 'Hiragino Sans', sans-serif;
+    font-size:26px;
+    font-weight:700;
+    margin:0 0 8px;
+    letter-spacing:0.01em;
+  }
+  .sub{
+    font-size:13.5px;
+    color:var(--text-muted);
+    max-width:340px;
+    margin:0 auto;
+    line-height:1.6;
+  }
+
+  main{
+    position:relative; z-index:1;
+    max-width:480px;
+    margin:0 auto;
+    padding:0 16px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .card{
+    background:linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px;
+  }
+  .card-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    font-weight:700;
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .step-num{
+    width:20px;height:20px;border-radius:50%;
+    background:var(--teal); color:#06251F;
+    font-size:11px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:14.5px;
+    border:none;
+    border-radius:12px;
+    padding:13px 18px;
+    cursor:pointer;
+    width:100%;
+    transition:transform 0.12s ease, opacity 0.12s ease;
+  }
+  button:active{transform:scale(0.98);}
+  button:disabled{opacity:0.45; cursor:default;}
+  .btn-primary{ background:var(--teal); color:#06251F; }
+  .btn-gold{ background:var(--gold); color:#2B1A00; }
+  .btn-ghost{
+    background:transparent; color:var(--text-muted);
+    border:1px solid var(--line);
+    font-size:12.5px; padding:10px 14px;
+  }
+
+  .loc-row{
+    display:flex; gap:10px; margin-top:12px;
+  }
+  .loc-box{
+    flex:1;
+    background:var(--bg-deep);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .loc-label{font-size:10px; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase;}
+  .loc-val{font-family:'JetBrains Mono', monospace; font-size:15px; color:var(--gold); margin-top:3px;}
+
+  textarea{
+    width:100%;
+    min-height:88px;
+    background:var(--bg-deep);
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    padding:10px;
+    resize:vertical;
+    line-height:1.5;
+  }
+  .hint{
+    font-size:11.5px;
+    color:var(--text-muted);
+    line-height:1.6;
+    margin-top:10px;
+  }
+  .hint a{color:var(--teal);}
+  .status{
+    font-size:12px;
+    padding:9px 12px;
+    border-radius:9px;
+    margin-top:10px;
+    display:none;
+  }
+  .status.show{display:block;}
+  .status.ok{ background:rgba(78,205,196,0.12); color:var(--teal); }
+  .status.err{ background:rgba(255,107,107,0.12); color:var(--red); }
+  .status.info{ background:rgba(255,182,39,0.1); color:var(--gold); }
+
+  /* Radar */
+  .radar-wrap{ display:flex; flex-direction:column; align-items:center; }
+  #radar{ display:block; }
+  .radar-legend{
+    display:flex; justify-content:center; gap:18px;
+    margin-top:10px; font-size:11px; color:var(--text-muted);
+  }
+  .radar-legend span{display:flex; align-items:center; gap:5px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+
+  table{width:100%; border-collapse:collapse; margin-top:4px;}
+  th{
+    text-align:left; font-size:10px; color:var(--text-muted);
+    text-transform:uppercase; letter-spacing:0.06em;
+    padding:6px 4px; border-bottom:1px solid var(--line);
+    font-weight:600;
+  }
+  td{
+    padding:9px 4px; font-size:12.5px;
+    border-bottom:1px solid rgba(38,48,92,0.5);
+    font-family:'JetBrains Mono', monospace;
+  }
+  td.name{font-family:'Inter',sans-serif; font-weight:600; color:var(--text);}
+  .badge{
+    display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px;
+    font-family:'Inter',sans-serif; font-weight:700;
+  }
+  .badge.high{ background:rgba(78,205,196,0.18); color:var(--teal); }
+  .badge.low{ background:rgba(255,182,39,0.18); color:var(--gold); }
+
+  .empty{
+    text-align:center; color:var(--text-muted); font-size:12.5px;
+    padding:20px 10px;
+  }
+
+  footer{
+    text-align:center; color:var(--text-muted); font-size:10.5px;
+    padding:22px 20px 4px; line-height:1.7;
+  }
+</style>
+</head>
+<body>
+<canvas class="stars" id="starsCanvas"></canvas>
+
+<header>
+  <div class="eyebrow">GPS SATELLITE RADAR</div>
+  <h1>衛星レーダー</h1>
+  <p class="sub">今いる場所から、GPS衛星がどの方角に・どれくらいの高さで・どれくらい遠くにあるかを計算して表示します。</p>
+</header>
+
+<main>
+  <!-- STEP 1: 位置 -->
+  <div class="card">
+    <div class="card-title"><span class="step-num">1</span>現在地を取得する</div>
+    <button class="btn-primary" id="btnLoc">📍 現在地を取得</button>
+    <div class="loc-row">
+      <div class="loc-box">
+        <div class="loc-label">緯度</div>
+        <div class="loc-val" id="latVal">--</div>
+      </div>
+      <div class="loc-box">
+        <div class="loc-label">経度</div>
+        <div class="loc-val" id="lonVal">--</div>
+      </div>
+    </div>
+    <div class="status" id="locStatus"></div>
+  </div>
+
+  <!-- STEP 2: TLE -->
+  <div class="card">
+    <div class="card-title"><span class="step-num">2</span>衛星の軌道データを用意する</div>
+    <button class="btn-ghost" id="btnFetch">🌐 GPS・みちびき・ガリレオを取得</button>
+    <div class="status" id="fetchStatus"></div>
+    <p class="hint">
+      うまく取得できない場合は、Safariで下のリンクを開き、それぞれページ全体をコピーして下の欄にまとめて貼り付けてください(3つとも貼り付けてOK)。<br>
+      ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=tle" target="_blank" rel="noopener">GPS(アメリカ)</a>
+      ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=qzss&FORMAT=tle" target="_blank" rel="noopener">みちびき(日本)</a>
+      ・<a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=galileo&FORMAT=tle" target="_blank" rel="noopener">ガリレオ(ヨーロッパ)</a>
+    </p>
+    <textarea id="tleInput" placeholder="ここにTLEデータを貼り付け(3行×衛星の数)&#10;例:&#10;GPS BIIR-2 (PRN 13)&#10;1 24876U 97035A   ...&#10;2 24876  55.4514 ..."></textarea>
+  </div>
+
+  <!-- STEP 3: 計算 -->
+  <button class="btn-gold" id="btnCalc" disabled>🛰️ 空を確認する</button>
+  <div class="status" id="calcStatus"></div>
+
+  <!-- RADAR -->
+  <div class="card" id="radarCard" style="display:none;">
+    <div class="card-title">
+      <span class="step-num">★</span>空のスカイプロット
+      <span id="radarTime" style="margin-left:auto; font-family:'JetBrains Mono',monospace; font-weight:500; font-size:11px; color:var(--text-muted);"></span>
+    </div>
+    <div class="radar-wrap">
+      <canvas id="radar" width="300" height="300"></canvas>
+    </div>
+    <div class="radar-legend">
+      <span><i class="dot" style="background:var(--gold)"></i>GPS(米)</span>
+      <span><i class="dot" style="background:var(--teal)"></i>みちびき(日)</span>
+      <span><i class="dot" style="background:#C78BFF"></i>ガリレオ(欧)</span>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card" id="tableCard" style="display:none;">
+    <div class="card-title"><span class="step-num">≡</span>衛星リスト<span id="satCount" style="color:var(--text-muted); font-weight:500; margin-left:auto;"></span></div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+      <input type="checkbox" id="showAllToggle" style="width:15px;height:15px;">
+      地平線の下の衛星も表示する(計算はされているか確認用)
+    </label>
+    <table>
+      <thead><tr><th>衛星</th><th>方位</th><th>高度</th><th>距離</th></tr></thead>
+      <tbody id="satTableBody"></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  計算はすべてこの画面(ブラウザ)の中だけで行われ、どこにも送信されません。<br>
+  軌道データ(TLE)は数日〜数週間で古くなるため、時々取得し直すと精度が保てます。
+</footer>
+
+<script>
+// ---------- 背景の星 ----------
+(function(){
+  const c = document.getElementById('starsCanvas');
+  const ctx = c.getContext('2d');
+  function resize(){ c.width = window.innerWidth; c.height = window.innerHeight; draw(); }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#fff';
+    for(let i=0;i<90;i++){
+      const x = (i*97.3) % c.width;
+      const y = (i*53.7 + i*i*0.3) % c.height;
+      const r = (i%5===0) ? 1.4 : 0.7;
+      ctx.globalAlpha = 0.2 + (i%4)*0.15;
+      ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ---------- 状態 ----------
+let myLat = null, myLon = null;
+let satrecs = []; // {name, satrec}
+
+function showStatus(id, msg, type){
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status show ' + type;
+}
+
+// ---------- STEP1: 位置情報 ----------
+document.getElementById('btnLoc').addEventListener('click', () => {
+  if(!navigator.geolocation){
+    showStatus('locStatus', '⚠️ この端末では位置情報が使えません。', 'err');
+    return;
+  }
+  showStatus('locStatus', '位置情報を取得中...', 'info');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      myLat = pos.coords.latitude;
+      myLon = pos.coords.longitude;
+      document.getElementById('latVal').textContent = myLat.toFixed(5);
+      document.getElementById('lonVal').textContent = myLon.toFixed(5);
+      showStatus('locStatus', '✓ 現在地を取得しました', 'ok');
+      updateCalcButton();
+    },
+    (err) => {
+      showStatus('locStatus', '⚠️ 取得できませんでした(' + err.message + ')。設定アプリで位置情報を許可してください。', 'err');
+    },
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+});
+
+// ---------- STEP2: TLE取得 ----------
+const CONSTELLATIONS = [
+  { group: 'gps-ops', label: 'GPS(米)' },
+  { group: 'qzss',    label: 'みちびき(日)' },
+  { group: 'galileo', label: 'ガリレオ(欧)' }
+];
+
+document.getElementById('btnFetch').addEventListener('click', async () => {
+  showStatus('fetchStatus', '取得中...', 'info');
+  const chunks = [];
+  const okLabels = [];
+  const failLabels = [];
+  for(const c of CONSTELLATIONS){
+    const url = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=' + c.group + '&FORMAT=tle';
+    try{
+      const res = await fetch(url, { mode: 'cors' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if(!text || text.trim().length < 10) throw new Error('空のデータ');
+      chunks.push(text.trim());
+      okLabels.push(c.label);
+    }catch(e){
+      failLabels.push(c.label);
+    }
+  }
+  if(chunks.length > 0){
+    document.getElementById('tleInput').value = chunks.join('\n');
+  }
+  if(failLabels.length === 0){
+    showStatus('fetchStatus', '✓ 自動取得に成功しました(' + okLabels.join('・') + ')', 'ok');
+  } else if(okLabels.length > 0){
+    showStatus('fetchStatus', '△ 一部のみ取得できました(' + okLabels.join('・') + ')。' + failLabels.join('・') + 'は下のリンクから手動で追加してください。', 'info');
+  } else {
+    showStatus('fetchStatus', '⚠️ 自動取得できませんでした。下のリンクから手動でコピー&貼り付けしてください。', 'err');
+  }
+  updateCalcButton();
+});
+
+document.getElementById('tleInput').addEventListener('input', updateCalcButton);
+
+function updateCalcButton(){
+  const hasTle = document.getElementById('tleInput').value.trim().length > 20;
+  document.getElementById('btnCalc').disabled = !(myLat !== null && hasTle);
+}
+
+// ---------- 衛星名から星座(GPS/みちびき/ガリレオ)を判定 ----------
+function getConstellation(name){
+  const n = name.toUpperCase();
+  if(n.includes('QZS') || n.includes('MICHIBIKI')){
+    return { key:'qzss', label:'みちびき', color:'#4ECDC4' };
+  }
+  if(n.includes('GALILEO') || n.startsWith('GSAT')){
+    return { key:'galileo', label:'ガリレオ', color:'#C78BFF' };
+  }
+  if(n.includes('GPS') || n.includes('NAVSTAR')){
+    return { key:'gps', label:'GPS', color:'#FFB627' };
+  }
+  return { key:'other', label:'不明', color:'#9AA5CC' };
+}
+
+// ---------- TLEパース ----------
+function parseTLE(text){
+  const lines = text.split('\n').map(l => l.replace(/\r/g,'')).filter(l => l.trim().length > 0);
+  const sats = [];
+  for(let i=0; i<lines.length; i++){
+    if(lines[i].trim().startsWith('1 ') && lines[i].trim().length > 60){
+      // line1 found; name is previous line, line2 is next
+      continue;
+    }
+  }
+  // より単純に3行ずつ処理(名前, line1, line2)
+  let i = 0;
+  while(i < lines.length){
+    const l0 = lines[i].trim();
+    if(l0.startsWith('1 ') || l0.startsWith('2 ')){
+      i++; continue; // 名前行が無い形式はスキップ安全策
+    }
+    const name = l0;
+    const l1 = lines[i+1] ? lines[i+1].trim() : null;
+    const l2 = lines[i+2] ? lines[i+2].trim() : null;
+    if(l1 && l1.startsWith('1 ') && l2 && l2.startsWith('2 ')){
+      try{
+        const satrec = satellite.twoline2satrec(l1, l2);
+        sats.push({ name, satrec });
+      }catch(e){ /* skip broken entry */ }
+      i += 3;
+    } else {
+      i++;
+    }
+  }
+  return sats;
+}
+
+// ---------- STEP3: 計算 ----------
+document.getElementById('btnCalc').addEventListener('click', () => {
+  const text = document.getElementById('tleInput').value;
+  satrecs = parseTLE(text);
+  if(satrecs.length === 0){
+    showStatus('calcStatus', '⚠️ TLEデータを読み取れませんでした。形式を確認してください。', 'err');
+    return;
+  }
+  showStatus('calcStatus', '✓ ' + satrecs.length + '機の軌道データを読み込みました', 'ok');
+  document.getElementById('radarCard').style.display = 'block';
+  document.getElementById('tableCard').style.display = 'block';
+  computeAndRender();
+  if(window._radarTimer) clearInterval(window._radarTimer);
+  window._radarTimer = setInterval(computeAndRender, 5000);
+});
+
+function computeAndRender(){
+  if(myLat === null || satrecs.length === 0) return;
+  const now = new Date();
+  const gmst = satellite.gstime(now);
+  const observerGd = {
+    longitude: satellite.degreesToRadians(myLon),
+    latitude: satellite.degreesToRadians(myLat),
+    height: 0.05 // km, ざっくり
+  };
+
+  const results = [];
+  for(const s of satrecs){
+    try{
+      const pv = satellite.propagate(s.satrec, now);
+      if(!pv.position) continue;
+      const ecf = satellite.eciToEcf(pv.position, gmst);
+      const look = satellite.ecfToLookAngles(observerGd, ecf);
+      results.push({
+        name: s.name,
+        constellation: getConstellation(s.name),
+        az: satellite.radiansToDegrees(look.azimuth),
+        el: satellite.radiansToDegrees(look.elevation),
+        range: look.rangeSat
+      });
+    }catch(e){ /* skip */ }
+  }
+  results.sort((a,b) => b.el - a.el);
+  window._latestResults = results;
+  renderTable(results);
+  drawRadar(results.filter(r => r.el > -5));
+
+  const timeStr = now.toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  document.getElementById('radarTime').textContent = timeStr + ' 時点';
+}
+
+function renderTable(results){
+  const showAll = document.getElementById('showAllToggle').checked;
+  const visible = results.filter(r => r.el > 0);
+  const rows = showAll ? results : visible;
+  document.getElementById('satCount').textContent = visible.length + ' 機 見えています';
+  const tbody = document.getElementById('satTableBody');
+  if(rows.length === 0){
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty">今は空に見えている衛星がありません</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const isVisible = r.el > 0;
+    const badge = !isVisible
+      ? '<span class="badge" style="background:rgba(123,135,184,0.18); color:var(--text-muted);">地平線下</span>'
+      : (r.el >= 45 ? '<span class="badge high">高い</span>' : '<span class="badge low">低い</span>');
+    const dot = `<i class="dot" style="background:${r.constellation.color}; margin-right:6px; opacity:${isVisible?1:0.4};"></i>`;
+    const rowStyle = isVisible ? '' : ' style="opacity:0.5;"';
+    return `<tr${rowStyle}>
+      <td class="name">${dot}${escapeHtml(r.name)}</td>
+      <td>${r.az.toFixed(0)}°</td>
+      <td>${r.el.toFixed(0)}° ${badge}</td>
+      <td>${Math.round(r.range).toLocaleString()} km</td>
+    </tr>`;
+  }).join('');
+}
+
+document.getElementById('showAllToggle').addEventListener('change', () => {
+  if(window._latestResults) renderTable(window._latestResults);
+});
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- スカイプロット(レーダー)描画 ----------
+function drawRadar(results){
+  const canvas = document.getElementById('radar');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, R = W/2 - 24;
+
+  ctx.clearRect(0,0,W,H);
+
+  // 同心円(仰角の輪): 0°,30°,60°,90°
+  ctx.strokeStyle = 'rgba(123,135,184,0.35)';
+  ctx.lineWidth = 1;
+  [0, 30, 60].forEach(el => {
+    const r = R * (1 - el/90);
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+  });
+  // 外周(地平線)
+  ctx.strokeStyle = 'rgba(78,205,196,0.5)';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+
+  // 十字線 + 方角ラベル
+  ctx.strokeStyle = 'rgba(123,135,184,0.25)';
+  ctx.beginPath();
+  ctx.moveTo(cx-R,cy); ctx.lineTo(cx+R,cy);
+  ctx.moveTo(cx,cy-R); ctx.lineTo(cx,cy+R);
+  ctx.stroke();
+
+  ctx.fillStyle = 'var(--text-muted)';
+  ctx.fillStyle = '#7B87B8';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('北', cx, cy - R - 10);
+  ctx.fillText('南', cx, cy + R + 10);
+  ctx.fillText('東', cx + R + 10, cy);
+  ctx.fillText('西', cx - R - 10, cy);
+
+  // 中心(天頂)
+  ctx.fillStyle = 'rgba(255,182,39,0.6)';
+  ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI*2); ctx.fill();
+
+  // 衛星を配置(方位角=角度、仰角=中心からの距離)
+  results.forEach(r => {
+    if(r.el < -5) return;
+    const elClamped = Math.max(r.el, 0);
+    const radius = R * (1 - elClamped/90);
+    const azRad = (r.az - 90) * Math.PI/180; // 北を上にするための補正
+    const x = cx + radius * Math.cos(azRad);
+    const y = cy + radius * Math.sin(azRad);
+
+    const isVisible = r.el > 0;
+    ctx.beginPath();
+    ctx.arc(x, y, isVisible ? 6 : 3.5, 0, Math.PI*2);
+    ctx.fillStyle = !isVisible ? 'rgba(123,135,184,0.35)' : r.constellation.color;
+    ctx.fill();
+    if(isVisible){
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  });
+}
+</script>
+</body>
+</html>
