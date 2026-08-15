@@ -268,6 +268,10 @@
   <!-- TABLE -->
   <div class="card" id="tableCard" style="display:none;">
     <div class="card-title"><span class="step-num">≡</span>衛星リスト<span id="satCount" style="color:var(--text-muted); font-weight:500; margin-left:auto;"></span></div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+      <input type="checkbox" id="showAllToggle" style="width:15px;height:15px;">
+      地平線の下の衛星も表示する(計算はされているか確認用)
+    </label>
     <table>
       <thead><tr><th>衛星</th><th>方位</th><th>高度</th><th>距離</th></tr></thead>
       <tbody id="satTableBody"></tbody>
@@ -471,6 +475,7 @@ function computeAndRender(){
     }catch(e){ /* skip */ }
   }
   results.sort((a,b) => b.el - a.el);
+  window._latestResults = results;
   renderTable(results);
   drawRadar(results.filter(r => r.el > -5));
 
@@ -554,7 +559,7 @@ function drawRadar(results){
     const isVisible = r.el > 0;
     ctx.beginPath();
     ctx.arc(x, y, isVisible ? 6 : 3.5, 0, Math.PI*2);
-    ctx.fillStyle = !isVisible ? 'rgba(123,135,184,0.4)' : (r.el >= 45 ? '#4ECDC4' : '#FFB627');
+    ctx.fillStyle = !isVisible ? 'rgba(123,135,184,0.35)' : r.constellation.color;
     ctx.fill();
     if(isVisible){
       ctx.strokeStyle = 'rgba(255,255,255,0.5)';
