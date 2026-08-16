@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワールドカップ2026 ポジション得点ランキング</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
+  :root{
+    --pitch-dark:#1f6b3a;
+    --pitch-light:#2c8a4c;
+    --line:#f4fff6;
+    --gold:#ffce45;
+    --gold-deep:#e8a628;
+    --ink:#0b2e1c;
+    --card:#ffffff;
+    --fw:#ff6b4a;
+    --mf:#3aa0ff;
+    --df:#ffce45;
+    --gk:#b168ff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Zen Maru Gothic','Baloo 2',sans-serif;
+    background:
+      repeating-linear-gradient(180deg, var(--pitch-dark) 0 60px, var(--pitch-light) 60px 120px);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+
+  header{
+    text-align:center;
+    padding:36px 16px 22px;
+    color:var(--line);
+  }
+  header .eyebrow{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    letter-spacing:.12em;
+    font-size:13px;
+    background:rgba(255,255,255,.15);
+    display:inline-block;
+    padding:6px 14px;
+    border-radius:999px;
+    margin-bottom:10px;
+  }
+  header h1{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:clamp(28px,7vw,44px);
+    margin:0 0 8px;
+    text-shadow:0 3px 0 rgba(0,0,0,.18);
+  }
+  header p{
+    margin:0;
+    font-size:15px;
+    opacity:.95;
+  }
+
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    padding:0 16px;
+  }
+
+  /* --- サッカーコート図解 --- */
+  .diagram-card{
+    background:var(--card);
+    border-radius:24px;
+    padding:20px 18px;
+    margin-top:16px;
+    box-shadow:0 14px 30px rgba(0,0,0,.25);
+  }
+  .diagram-card h2{
+    font-family:'Baloo 2',sans-serif;
+    font-size:18px;
+    margin:0 0 14px;
+  }
+  .field{
+    position:relative;
+    background:repeating-linear-gradient(90deg, var(--pitch-light) 0 26px, var(--pitch-dark) 26px 52px);
+    border:3px solid var(--line);
+    border-radius:12px;
+    aspect-ratio: 3 / 4;
+    max-width:340px;
+    margin:0 auto;
+    overflow:hidden;
+  }
+  .field::before{
+    content:"";
+    position:absolute;
+    top:50%; left:50%;
+    width:70px; height:70px;
+    border:2px solid var(--line);
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    opacity:.8;
+  }
+  .field::after{
+    content:"";
+    position:absolute;
+    left:50%; top:0;
+    width:1px; height:100%;
+    display:none;
+  }
+  .zone{
+    position:absolute;
+    left:6%; right:6%;
+    display:flex;
+    justify-content:space-around;
+    align-items:center;
+    cursor:pointer;
+    border-radius:12px;
+    background:rgba(255,255,255,.06);
+    border:2px solid transparent;
+    transition:background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .zone:hover{
+    background:rgba(255,255,255,.16);
+    transform:scale(1.015);
+  }
+  .zone:focus-visible{
+    outline:none;
+    border-color:var(--line);
+  }
+  .zone.active{
+    background:rgba(255,255,255,.28);
+    border-color:#fff;
+    box-shadow:0 0 0 3px rgba(255,255,255,.25) inset;
+  }
+  .z-gk{ top:3%;  height:9%; }
+  .z-cb{ top:14%; height:9%; }
+  .z-sb{ top:25%; height:9%; }
+  .z-dm{ top:36%; height:9%; }
+  .z-cm{ top:47%; height:9%; }
+  .z-cam{ top:58%; height:9%; }
+  .z-wg{ top:69%; height:9%; }
+  .z-cf{ top:80%; height:14%; }
+  .player-dot{
+    width:16%;
+    aspect-ratio:0.85;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:8%;
+    color:#fff;
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:clamp(8px,2.2vw,11px);
+    text-shadow:
+      -1px -1px 0 #000, 1px -1px 0 #000,
+      -1px 1px 0 #000, 1px 1px 0 #000,
+      0 0 3px rgba(0,0,0,.6);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));
+    pointer-events:auto;
+    cursor:pointer;
+    transition:transform .12s ease, filter .12s ease;
+    position:relative;
+    clip-path: polygon(
+      32% 0%, 42% 9%, 50% 13%, 58% 9%, 68% 0%,
+      100% 24%, 82% 42%, 76% 34%, 76% 100%,
+      24% 100%, 24% 34%, 18% 42%, 0% 24%
+    );
+  }
+  .player-dot:hover{
+    transform:scale(1.15);
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.5)) brightness(1.08);
+  }
+  .player-dot::after{
+    content:"";
+    position:absolute;
+    top:0; left:38%; right:38%; height:14%;
+    background:rgba(255,255,255,.55);
+    border-bottom-left-radius:50%;
+    border-bottom-right-radius:50%;
+  }
+  .zone-label{
+    position:absolute;
+    left:3px;
+    top:50%;
+    transform:translateY(-50%);
+    background:rgba(11,46,28,.55);
+    color:var(--line);
+    font-family:'Baloo 2',sans-serif;
+    font-size:10px;
+    font-weight:800;
+    padding:3px 4px;
+    border-radius:6px;
+    letter-spacing:.03em;
+    pointer-events:none;
+  }
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 10px;
+    justify-content:center;
+    margin-top:16px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    font-size:11px;
+    color:#5b6b60;
+  }
+  .legend-dot{
+    width:11px; height:11px;
+    border-radius:50%;
+    flex:none;
+  }
+
+  .tap-hint{
+    text-align:center;
+    font-size:13px;
+    color:#5b6b60;
+    margin:0 0 14px;
+  }
+
+  #rankResult{ margin-top:16px; }
+  .rank-heading{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:16px;
+    margin:0 0 12px;
+    text-align:center;
+  }
+  .rank-empty{
+    text-align:center;
+    font-size:13px;
+    color:#8a978d;
+    padding:18px 0;
+  }
+  .rank-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+    opacity:0;
+    animation:riseIn .45s ease forwards;
+  }
+  .rank-row:nth-child(1){animation-delay:.03s;}
+  .rank-row:nth-child(2){animation-delay:.09s;}
+  .rank-row:nth-child(3){animation-delay:.15s;}
+  .rank-row:nth-child(4){animation-delay:.21s;}
+  .rank-row:nth-child(5){animation-delay:.27s;}
+  @keyframes riseIn{
+    from{opacity:0; transform:translateY(8px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .medal{
+    width:34px; height:34px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:14px;
+    color:#fff;
+    flex:none;
+  }
+  .medal.g{background:linear-gradient(145deg,#ffe084,#e8a628);}
+  .medal.s{background:linear-gradient(145deg,#e9edf2,#aeb8c2);}
+  .medal.b{background:linear-gradient(145deg,#f0b487,#c47a3e);}
+  .medal.n{background:#dfe6e0; color:#5b6b60;}
+  .rank-name-wrap{ flex:1; min-width:0; }
+  .rank-name{ font-weight:700; font-size:14px; }
+  .rank-country{ font-size:11px; color:#8a978d; }
+  .rank-stats{
+    flex:none;
+    text-align:right;
+  }
+  .rank-goals{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:16px;
+    color:var(--gold-deep);
+  }
+  .rank-assist{
+    font-size:11px;
+    font-weight:700;
+    color:#3aa0ff;
+    margin-top:2px;
+  }
+
+  /* --- 選手データ表 --- */
+  .table-card{
+    background:var(--card);
+    border-radius:24px;
+    padding:20px 18px;
+    margin-top:16px;
+    box-shadow:0 14px 30px rgba(0,0,0,.25);
+  }
+  .table-card h2{
+    font-family:'Baloo 2',sans-serif;
+    font-size:18px;
+    margin:0 0 4px;
+  }
+  .table-card .sub{ font-size:13px; color:#5b6b60; margin:0 0 14px; }
+
+  .filter-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .filter-btn{
+    border:none;
+    padding:7px 14px;
+    border-radius:999px;
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+    background:#eef3ef;
+    color:var(--ink);
+    transition:transform .15s ease;
+  }
+  .filter-btn:hover{ transform:translateY(-2px); }
+  .filter-btn.active{ color:#fff; }
+  .filter-btn[data-pos="ALL"].active{ background:var(--ink); }
+  .filter-btn[data-pos="CF"].active{ background:#ff5a3c; }
+  .filter-btn[data-pos="LW"].active{ background:#ff8f4a; }
+  .filter-btn[data-pos="RW"].active{ background:#ffb238; color:var(--ink); }
+  .filter-btn[data-pos="CAM"].active{ background:#3aa0ff; }
+  .filter-btn[data-pos="CM"].active{ background:#4fd1c5; }
+  .filter-btn[data-pos="SB"].active{ background:#d68cff; }
+
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  thead th{
+    text-align:left;
+    font-size:11px;
+    color:#7c8a80;
+    padding:6px 6px;
+    border-bottom:2px solid #eef3ef;
+  }
+  tbody td{ padding:8px 6px; border-bottom:1px solid #f2f5f2; }
+  tbody tr:hover{ background:#f7faf7; }
+  .goal-count{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    color:var(--gold-deep);
+  }
+  .assist-count{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    color:#3aa0ff;
+  }
+  .pos-chip{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:11px;
+    color:#fff;
+    padding:2px 8px;
+    border-radius:8px;
+  }
+
+  footer{
+    text-align:center;
+    color:rgba(255,255,255,.85);
+    font-size:12px;
+    margin-top:24px;
+    padding:0 20px;
+    line-height:1.7;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="eyebrow">自由研究 ⚽ サッカー統計</span>
+  <h1>ワールドカップ2026<br>ポジション別 得点ランキング</h1>
+  <p>フォワード・ミッドフィルダー・ディフェンダー、いちばんゴールを決めたのはどのポジション？</p>
+</header>
+
+<div class="wrap">
+
+  <div class="diagram-card">
+    <h2>🗺️ コートの中の得点分布</h2>
+    <p class="tap-hint">ポジションのマークをタップすると、その位置の得点ランキングが出てくるよ 👇</p>
+    <div class="field">
+      <div class="zone z-gk" data-pos="GK" role="button" tabindex="0"><span class="zone-label">GK</span></div>
+      <div class="zone z-cb" data-pos="CB" role="button" tabindex="0"><span class="zone-label">CB</span></div>
+      <div class="zone z-sb" data-pos="SB" role="button" tabindex="0"><span class="zone-label">SB</span></div>
+      <div class="zone z-dm" data-pos="CDM" role="button" tabindex="0"><span class="zone-label">CDM</span></div>
+      <div class="zone z-cm" data-pos="CM" role="button" tabindex="0"><span class="zone-label">CM</span></div>
+      <div class="zone z-cam" data-pos="CAM" role="button" tabindex="0"><span class="zone-label">CAM</span></div>
+      <div class="zone z-wg" data-pos="WG" role="button" tabindex="0"><span class="zone-label">WG</span></div>
+      <div class="zone z-cf" data-pos="CF" role="button" tabindex="0"><span class="zone-label">CF</span></div>
+    </div>
+    <div class="legend" id="legend"></div>
+
+    <div id="rankResult"></div>
+  </div>
+
+  <div class="table-card">
+    <h2>📋 選手別 得点データ</h2>
+    <p class="sub">ワールドカップ2026 得点ランキング（2得点以上の選手・データ提供: Opta／ゲキサカ）</p>
+    <div class="filter-row" id="filterRow">
+      <button class="filter-btn active" data-pos="ALL">ぜんぶ</button>
+      <button class="filter-btn" data-pos="CF">CF センターFW</button>
+      <button class="filter-btn" data-pos="LW">LW レフトウイング</button>
+      <button class="filter-btn" data-pos="RW">RW ライトウイング</button>
+      <button class="filter-btn" data-pos="CAM">CAM トップ下</button>
+      <button class="filter-btn" data-pos="CM">CM センターMF</button>
+      <button class="filter-btn" data-pos="SB">SB サイドバック</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>順位</th><th>選手</th><th>国</th><th>ポジション</th><th>得点</th><th>アシスト</th></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  データ：FIFAワールドカップ2026 得点ランキング（優勝スペイン／得点王キリアン・エムバペ 10得点）<br>
+  参考：Opta提供データ／ゲキサカ・サッカーキング・フットボールチャンネル（2026年7月時点の最終結果）<br>
+  ※ 集計対象は得点ランキング上位55名（2得点以上）。全ゴールの完全な内訳ではありません。<br>
+  ※ アシスト数は、報道で数字が確認できた選手のみ表示しています（表内の「–」は非公表・未確認）。アシスト王はマイケル・オリーセ選手（フランス）の7アシストでした。
+</footer>
+
+<script>
+// ワールドカップ2026 得点ランキング データ（2得点以上、公開されている得点ランキングをもとに作成）
+// ポジションは選手が主に起用される細かい役割で分類しています
+const players = [
+  {rank:1, name:"キリアン・エムバペ", country:"フランス", pos:"CF", goals:10, assists:4},
+  {rank:2, name:"リオネル・メッシ", country:"アルゼンチン", pos:"RW", goals:8, assists:4},
+  {rank:3, name:"ジュード・ベリンガム", country:"イングランド", pos:"CAM", goals:7, assists:1},
+  {rank:3, name:"アーリング・ハーランド", country:"ノルウェー", pos:"CF", goals:7, assists:0},
+  {rank:5, name:"ハリー・ケイン", country:"イングランド", pos:"CF", goals:6, assists:1},
+  {rank:5, name:"ウスマン・デンベレ", country:"フランス", pos:"RW", goals:6, assists:2},
+  {rank:7, name:"ミケル・オヤルサバル", country:"スペイン", pos:"LW", goals:5, assists:1},
+  {rank:8, name:"ビニシウス・ジュニオール", country:"ブラジル", pos:"LW", goals:4, assists:1},
+  {rank:8, name:"フリアン・キニョネス", country:"メキシコ", pos:"LW", goals:4, assists:1},
+  {rank:8, name:"イスマイラ・サール", country:"セネガル", pos:"RW", goals:4, assists:1},
+  {rank:11, name:"フォラリン・バログン", country:"アメリカ", pos:"CF", goals:3, assists:0},
+  {rank:11, name:"ラウタロ・マルティネス", country:"アルゼンチン", pos:"CF", goals:3, assists:1},
+  {rank:11, name:"ブカヨ・サカ", country:"イングランド", pos:"RW", goals:3, assists:3},
+  {rank:11, name:"ブライアン・ブロビー", country:"オランダ", pos:"CF", goals:3, assists:null},
+  {rank:11, name:"コーディ・ガクポ", country:"オランダ", pos:"CF", goals:3, assists:1},
+  {rank:11, name:"ヨハン・マンザンビ", country:"スイス", pos:"CM", goals:3, assists:2},
+  {rank:11, name:"カイ・ハバーツ", country:"ドイツ", pos:"CF", goals:3, assists:0},
+  {rank:11, name:"デニズ・ウンダブ", country:"ドイツ", pos:"CF", goals:3, assists:2},
+  {rank:11, name:"ブラッドリー・バルコラ", country:"フランス", pos:"LW", goals:3, assists:1},
+  {rank:11, name:"マテウス・クーニャ", country:"ブラジル", pos:"CF", goals:3, assists:null},
+  {rank:11, name:"ロメル・ルカク", country:"ベルギー", pos:"CF", goals:3, assists:1},
+  {rank:11, name:"シャルル・デ・ケテラーレ", country:"ベルギー", pos:"CAM", goals:3, assists:1},
+  {rank:11, name:"クリスティアーノ・ロナウド", country:"ポルトガル", pos:"CF", goals:3, assists:0},
+  {rank:11, name:"ラウール・ヒメネス", country:"メキシコ", pos:"CF", goals:3, assists:0},
+  {rank:11, name:"ジョナサン・デイビッド", country:"カナダ", pos:"CF", goals:3, assists:0},
+  {rank:11, name:"イスマエル・サイバリ", country:"モロッコ", pos:"CAM", goals:3, assists:0},
+  {rank:11, name:"イライジャー・ジャスト", country:"ニュージーランド", pos:"CAM", goals:3, assists:null},
+  {rank:11, name:"ヨアン・ウィサ", country:"コンゴ民主共和国", pos:"CF", goals:3, assists:0},
+  {rank:29, name:"マリク・ティルマン", country:"アメリカ", pos:"CAM", goals:2, assists:1},
+  {rank:29, name:"リヤド・マフレズ", country:"アルジェリア", pos:"RW", goals:2, assists:2},
+  {rank:29, name:"エンソ・フェルナンデス", country:"アルゼンチン", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"ラミン・レザイアン", country:"イラン", pos:"SB", goals:2, assists:1},
+  {rank:29, name:"マキシミリアノ・アラウホ", country:"ウルグアイ", pos:"RW", goals:2, assists:null},
+  {rank:29, name:"エマム・アシュール", country:"エジプト", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"モスタファ・ジコ", country:"エジプト", pos:"CF", goals:2, assists:1},
+  {rank:29, name:"クリセンシオ・サマーフィル", country:"オランダ", pos:"LW", goals:2, assists:2},
+  {rank:29, name:"ブレール・エンボロ", country:"スイス", pos:"CF", goals:2, assists:2},
+  {rank:29, name:"ルベン・バルガス", country:"スイス", pos:"RW", goals:2, assists:null},
+  {rank:29, name:"ダン・エンドイェ", country:"スイス", pos:"RW", goals:2, assists:null},
+  {rank:29, name:"ミケル・メリノ", country:"スペイン", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"ペドロ・ポロ", country:"スペイン", pos:"SB", goals:2, assists:1},
+  {rank:29, name:"ユーリ・ティーレマンス", country:"ベルギー", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"レアンドロ・トロサール", country:"ベルギー", pos:"LW", goals:2, assists:3},
+  {rank:29, name:"鎌田大地", country:"日本", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"上田綺世", country:"日本", pos:"CF", goals:2, assists:1},
+  {rank:29, name:"ダニエル・ムニョス", country:"コロンビア", pos:"SB", goals:2, assists:null},
+  {rank:29, name:"アンソニー・エランガ", country:"スウェーデン", pos:"LW", goals:2, assists:null},
+  {rank:29, name:"ヤシン・アヤリ", country:"スウェーデン", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"サイル・ラリン", country:"カナダ", pos:"CF", goals:2, assists:null},
+  {rank:29, name:"パプ・ゲイェ", country:"セネガル", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"アビブ・ディアラ", country:"セネガル", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"ソフィアン・ラヒミ", country:"モロッコ", pos:"CF", goals:2, assists:null},
+  {rank:29, name:"アゼディン・ウナヒ", country:"モロッコ", pos:"CM", goals:2, assists:null},
+  {rank:29, name:"エルミン・マフミッチ", country:"ボスニア・ヘルツェゴビナ", pos:"CF", goals:2, assists:null},
+  {rank:29, name:"マルコ・アルナウトビッチ", country:"オーストリア", pos:"CF", goals:2, assists:null},
+  {rank:29, name:"アマド・ディアロ", country:"コートジボワール", pos:"RW", goals:2, assists:null},
+  {rank:29, name:"ニコラ・ペペ", country:"コートジボワール", pos:"RW", goals:2, assists:null},
+];
+
+const posMeta = {
+  CF:  {label:"センターフォワード", color:"#ff5a3c", group:"FW"},
+  LW:  {label:"レフトウイング",     color:"#ff8f4a", group:"FW"},
+  RW:  {label:"ライトウイング",     color:"#ffb238", group:"FW"},
+  CAM: {label:"攻撃的MF(トップ下)", color:"#3aa0ff", group:"MF"},
+  CM:  {label:"センターMF",         color:"#4fd1c5", group:"MF"},
+  CDM: {label:"守備的MF",           color:"#6c8cff", group:"MF"},
+  CB:  {label:"センターバック",     color:"#b168ff", group:"DF"},
+  SB:  {label:"サイドバック",       color:"#d68cff", group:"DF"},
+  GK:  {label:"ゴールキーパー",     color:"#8a8a8a", group:"GK"},
+};
+const posOrder = ["CF","LW","RW","CAM","CM","CDM","CB","SB","GK"];
+
+// 国旗カラー(ユニフォームに使う簡易的な国旗カラー)
+const flagColors = {
+  "フランス": "linear-gradient(90deg, #0055A4 0% 33%, #fff 33% 66%, #EF4135 66% 100%)",
+  "アルゼンチン": "linear-gradient(180deg, #74ACDF 0% 33%, #fff 33% 66%, #74ACDF 66% 100%)",
+  "イングランド": "linear-gradient(180deg, #fff 0% 42%, #CE1124 42% 58%, #fff 58% 100%)",
+  "ノルウェー": "linear-gradient(90deg, #BA0C2F 0% 35%, #00205B 35% 45%, #fff 45% 55%, #00205B 55% 65%, #BA0C2F 65% 100%)",
+  "スペイン": "linear-gradient(180deg, #AA151B 0% 25%, #F1BF00 25% 75%, #AA151B 75% 100%)",
+  "ブラジル": "linear-gradient(180deg, #009739 0% 50%, #FEDD00 50% 100%)",
+  "メキシコ": "linear-gradient(90deg, #006847 0% 33%, #fff 33% 66%, #CE1126 66% 100%)",
+  "セネガル": "linear-gradient(90deg, #00853F 0% 33%, #FDEF42 33% 66%, #E31B23 66% 100%)",
+  "アメリカ": "linear-gradient(180deg, #B22234 0% 20%, #fff 20% 40%, #B22234 40% 60%, #fff 60% 80%, #3C3B6E 80% 100%)",
+  "オランダ": "linear-gradient(180deg, #AE1C28 0% 33%, #fff 33% 66%, #21468B 66% 100%)",
+  "スイス": "linear-gradient(90deg, #FF0000 0% 40%, #fff 40% 60%, #FF0000 60% 100%)",
+  "ドイツ": "linear-gradient(180deg, #000 0% 33%, #DD0000 33% 66%, #FFCE00 66% 100%)",
+  "ベルギー": "linear-gradient(90deg, #000 0% 33%, #FAE042 33% 66%, #ED2939 66% 100%)",
+  "ポルトガル": "linear-gradient(90deg, #006600 0% 40%, #FF0000 40% 100%)",
+  "カナダ": "linear-gradient(90deg, #FF0000 0% 25%, #fff 25% 75%, #FF0000 75% 100%)",
+  "モロッコ": "linear-gradient(180deg, #C1272D 0% 100%)",
+  "ニュージーランド": "linear-gradient(180deg, #00247D 0% 100%)",
+  "コンゴ民主共和国": "linear-gradient(135deg, #007FFF 0% 45%, #F7D618 45% 55%, #CE1021 55% 100%)",
+  "アルジェリア": "linear-gradient(90deg, #006233 0% 50%, #fff 50% 100%)",
+  "イラン": "linear-gradient(180deg, #239F40 0% 33%, #fff 33% 66%, #DA0000 66% 100%)",
+  "ウルグアイ": "linear-gradient(180deg, #fff 0% 50%, #0038A8 50% 100%)",
+  "エジプト": "linear-gradient(180deg, #CE1126 0% 33%, #fff 33% 66%, #000 66% 100%)",
+  "日本": "radial-gradient(circle, #BC002D 30%, #fff 32%)",
+  "コロンビア": "linear-gradient(180deg, #FCD116 0% 50%, #003893 50% 75%, #CE1126 75% 100%)",
+  "スウェーデン": "linear-gradient(90deg, #006AA7 0% 45%, #FECC02 45% 55%, #006AA7 55% 100%)",
+  "ボスニア・ヘルツェゴビナ": "linear-gradient(135deg, #002395 0% 60%, #FECB00 60% 100%)",
+  "オーストリア": "linear-gradient(180deg, #ED2939 0% 33%, #fff 33% 66%, #ED2939 66% 100%)",
+  "コートジボワール": "linear-gradient(90deg, #F77F00 0% 33%, #fff 33% 66%, #009E60 66% 100%)",
+};
+
+// コート図（各ゾーンに得点上位3人を配置。WGゾーンはLW+RWをまとめて表示）
+document.querySelectorAll(".zone").forEach(zone=>{
+  const posKey = zone.dataset.pos;
+  let pool;
+  if(posKey === "WG"){
+    pool = players.filter(p=>p.pos==="LW" || p.pos==="RW");
+  } else {
+    pool = players.filter(p=>p.pos===posKey);
+  }
+  const top = pool.slice().sort((a,b)=>b.goals-a.goals).slice(0,3);
+  top.forEach(p=>{
+    const dot = document.createElement("div");
+    dot.className = "player-dot";
+    dot.style.background = flagColors[p.country] || posMeta[p.pos].color;
+    dot.textContent = p.goals;
+    dot.title = `${p.name}（${p.country}・${posMeta[p.pos].label}）タップでWikipediaを見る`;
+    dot.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      const url = `https://ja.wikipedia.org/wiki/${encodeURIComponent(p.name)}`;
+      const w = Math.round(window.screen.availWidth * 0.75);
+      const h = Math.round(window.screen.availHeight * 0.95);
+      const left = window.screen.availWidth - w;
+      const top = Math.round((window.screen.availHeight - h) / 2);
+      window.open(url, "wikiPopup", `width=${w},height=${h},left=${left},top=${top},noopener,noreferrer`);
+    });
+    zone.appendChild(dot);
+  });
+});
+
+// 凡例
+const legend = document.getElementById("legend");
+posOrder.forEach(pos=>{
+  const item = document.createElement("div");
+  item.className = "legend-item";
+  item.innerHTML = `<span class="legend-dot" style="background:${posMeta[pos].color}"></span>${pos} ${posMeta[pos].label}`;
+  legend.appendChild(item);
+});
+
+// コート内のポジションをタップ/クリックすると、そのポジションの得点ランキングを表示
+const rankResult = document.getElementById("rankResult");
+const medalClass = ["g","s","b","n"];
+const zoneEls = document.querySelectorAll(".zone");
+
+function showRanking(pos){
+  zoneEls.forEach(z=>{
+    z.classList.toggle("active", z.dataset.pos === pos);
+  });
+
+  const isWG = pos === "WG";
+  const list = players
+    .filter(p => isWG ? (p.pos === "LW" || p.pos === "RW") : p.pos === pos)
+    .slice()
+    .sort((a,b)=>b.goals-a.goals);
+
+  const label = isWG ? "ウイング（LW・RW）" : posMeta[pos].label;
+
+  rankResult.innerHTML = "";
+
+  const heading = document.createElement("p");
+  heading.className = "rank-heading";
+  heading.textContent = `${pos}（${label}）の得点ランキング`;
+  rankResult.appendChild(heading);
+
+  if(list.length === 0){
+    const empty = document.createElement("p");
+    empty.className = "rank-empty";
+    empty.textContent = "このポジションからのゴールはまだ見つからなかったよ ⚽";
+    rankResult.appendChild(empty);
+    return;
+  }
+
+  list.forEach((p,i)=>{
+    const row = document.createElement("div");
+    row.className = "rank-row";
+    const medal = i < 3 ? medalClass[i] : "n";
+    const assistText = p.assists != null ? `<div class="rank-assist">👟 ${p.assists}アシスト</div>` : "";
+    row.innerHTML = `
+      <div class="medal ${medal}">${i+1}</div>
+      <div class="rank-name-wrap">
+        <div class="rank-name">${p.name}</div>
+        <div class="rank-country">${p.country}${p.pos !== pos ? `・${p.pos}` : ""}</div>
+      </div>
+      <div class="rank-stats">
+        <div class="rank-goals">${p.goals}点</div>
+        ${assistText}
+      </div>
+    `;
+    rankResult.appendChild(row);
+  });
+}
+
+zoneEls.forEach(zone=>{
+  zone.addEventListener("click", ()=> showRanking(zone.dataset.pos));
+  zone.addEventListener("keydown", (e)=>{
+    if(e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      showRanking(zone.dataset.pos);
+    }
+  });
+});
+
+// はじめは得点がいちばん多いCF(センターフォワード)を表示
+showRanking("CF");
+
+// テーブル表示
+const tableBody = document.getElementById("tableBody");
+function renderTable(filter){
+  tableBody.innerHTML = "";
+  const list = filter === "ALL" ? players : players.filter(p=>p.pos===filter);
+  list.forEach(p=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${p.rank}</td>
+      <td>${p.name}</td>
+      <td>${p.country}</td>
+      <td><span class="pos-chip" style="background:${posMeta[p.pos].color}">${p.pos}</span></td>
+      <td class="goal-count">${p.goals}</td>
+      <td class="assist-count">${p.assists != null ? p.assists : "–"}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+}
+renderTable("ALL");
+
+document.getElementById("filterRow").addEventListener("click", (e)=>{
+  const btn = e.target.closest(".filter-btn");
+  if(!btn) return;
+  document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  renderTable(btn.dataset.pos);
+});
+</script>
+
+</body>
+</html>
