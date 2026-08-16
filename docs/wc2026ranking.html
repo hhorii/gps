@@ -131,14 +131,11 @@
     border-color:#fff;
     box-shadow:0 0 0 3px rgba(255,255,255,.25) inset;
   }
-  .z-gk{ top:3%;  height:9%; }
-  .z-cb{ top:14%; height:9%; }
-  .z-sb{ top:25%; height:9%; }
-  .z-dm{ top:36%; height:9%; }
-  .z-cm{ top:47%; height:9%; }
-  .z-cam{ top:58%; height:9%; }
-  .z-wg{ top:69%; height:9%; }
-  .z-cf{ top:80%; height:14%; }
+  .z-cf{ top:4%;  height:20%; }
+  .z-wg{ top:26%; height:14%; }
+  .z-cam{ top:44%; height:14%; }
+  .z-cm{ top:62%; height:14%; }
+  .z-sb{ top:80%; height:14%; }
   .player-dot{
     width:16%;
     aspect-ratio:0.85;
@@ -380,10 +377,7 @@
     <h2>🗺️ コートの中の得点分布</h2>
     <p class="tap-hint">ポジションのマークをタップすると、その位置の得点ランキングが出てくるよ 👇</p>
     <div class="field">
-      <div class="zone z-gk" data-pos="GK" role="button" tabindex="0"><span class="zone-label">GK</span></div>
-      <div class="zone z-cb" data-pos="CB" role="button" tabindex="0"><span class="zone-label">CB</span></div>
       <div class="zone z-sb" data-pos="SB" role="button" tabindex="0"><span class="zone-label">SB</span></div>
-      <div class="zone z-dm" data-pos="CDM" role="button" tabindex="0"><span class="zone-label">CDM</span></div>
       <div class="zone z-cm" data-pos="CM" role="button" tabindex="0"><span class="zone-label">CM</span></div>
       <div class="zone z-cam" data-pos="CAM" role="button" tabindex="0"><span class="zone-label">CAM</span></div>
       <div class="zone z-wg" data-pos="WG" role="button" tabindex="0"><span class="zone-label">WG</span></div>
@@ -492,12 +486,9 @@ const posMeta = {
   RW:  {label:"ライトウイング",     color:"#ffb238", group:"FW"},
   CAM: {label:"攻撃的MF(トップ下)", color:"#3aa0ff", group:"MF"},
   CM:  {label:"センターMF",         color:"#4fd1c5", group:"MF"},
-  CDM: {label:"守備的MF",           color:"#6c8cff", group:"MF"},
-  CB:  {label:"センターバック",     color:"#b168ff", group:"DF"},
   SB:  {label:"サイドバック",       color:"#d68cff", group:"DF"},
-  GK:  {label:"ゴールキーパー",     color:"#8a8a8a", group:"GK"},
 };
-const posOrder = ["CF","LW","RW","CAM","CM","CDM","CB","SB","GK"];
+const posOrder = ["CF","LW","RW","CAM","CM","SB"];
 
 // 国旗カラー(ユニフォームに使う簡易的な国旗カラー)
 const flagColors = {
